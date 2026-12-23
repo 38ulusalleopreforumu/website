@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>38. Ulusal Leo Preforumu</title>
+  <style>
+    :root {
+      --bg-deep: #000206;
+      --bg-mid: #04131e;
+      --surface: rgba(3, 10, 18, 0.84);
+      --surface-strong: rgba(2, 7, 13, 0.96);
+      --border: rgba(243, 229, 171, 0.19);
+      --gold: #d4af37;
+      --gold-light: #f3e5ab;
+      --text: #e9f0f5;
+      --muted: #9eb2c2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #underwater-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -3;
+      pointer-events: none;
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 56% 32% at 50% 0%, rgba(120, 188, 224, 0.08), transparent 72%),
+        radial-gradient(circle at 50% 42%, transparent 22%, rgba(0, 1, 4, 0.9) 100%);
+    }
+
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image: radial-gradient(rgba(255,255,255,0.5) 0.6px, transparent 0.6px);
+      background-size: 3px 3px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      background: rgba(2, 7, 14, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand img {
+      height: 46px;
+      width: auto;
+      filter: brightness(0) invert(1);
+      mix-blend-mode: screen;
+      opacity: 0.95;
+    }
+
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    nav {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    nav button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: all 0.2s ease;
+    }
+
+    nav button:hover,
+    nav button.active {
+      color: var(--gold-light);
+      border-color: var(--border);
+      background: rgba(212, 175, 55, 0.14);
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2.8rem 1.5rem 5rem;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.35s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      text-align: center;
+      padding: 3rem 1rem 3.5rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.5rem);
+      font-weight: 600;
+      color: var(--gold-light);
+      margin-bottom: 0.9rem;
+      text-shadow: 0 0 32px rgba(130, 195, 232, 0.1);
+    }
+
+    .hero p.lead {
+      max-width: 680px;
+      margin: 0 auto 2.2rem;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(76px, 130px));
+      justify-content: center;
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .time-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem 0.6rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .time-val {
+      font-size: clamp(1.7rem, 3.5vw, 2.5rem);
+      font-weight: 600;
+      color: var(--gold-light);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-lbl {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .lumos-note {
+      color: var(--gold-light);
+      font-size: 1rem;
+      margin-top: 0.5rem;
+    }
+
+    section { margin-top: 3.5rem; }
+
+    h2.sec-title {
+      font-size: 1.65rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      margin-bottom: 1.15rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(12px);
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .sponsor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.15rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .member-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .member-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+    }
+
+    .portrait-frame {
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      background: #040d15;
+    }
+
+    .portrait-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .member-body { padding: 1.1rem; }
+
+    .member-name {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+
+    .member-role {
+      font-size: 0.92rem;
+      color: var(--text);
+      margin-top: 0.2rem;
+    }
+
+    .member-club {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .committee-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .committee-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .committee-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--gold-light);
+      margin-bottom: 0.35rem;
+    }
+
+    .committee-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      border: 1px solid var(--gold);
+      background: rgba(212, 175, 55, 0.14);
+      color: var(--gold-light);
+      text-decoration: none;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: rgba(212, 175, 55, 0.26); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 3, 8, 0.88);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: min(560px, 100%);
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.6rem;
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .brands-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .brand-chip {
+      font-size: 0.85rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .info-list {
+      margin: 0.5rem 0 0 1.2rem;
+      color: var(--muted);
+    }
+
+    .info-list li {
+      margin-bottom: 0.4rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: rgba(1, 5, 10, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="underwater-canvas"></canvas>
+  <div class="vignette-overlay"></div>
+  <div class="grain-overlay"></div>
+
+  <header>
+    <div class="nav-wrap">
+      <a class="brand" href="#home" onclick="switchView('home'); return false;">
+        <img src="leyece.png" alt="118-U Leo Yönetim Çevresi Logosu" onerror="this.style.display='none'" />
+        <span class="brand-title">38. Ulusal Leo Preforumu</span>
+      </a>
+      <nav>
+        <button class="active" data-view="home" onclick="switchView('home')">Ana Sayfa</button>
+        <button data-view="leo" onclick="switchView('leo')">Biz kimiz</button>
+        <button data-view="sponsors" onclick="switchView('sponsors')">Sponsorluk</button>
+        <button data-view="contact" onclick="switchView('contact')">Bize Ulaş</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ANA SAYFA -->
+    <div id="view-home" class="view active">
+      <section class="hero">
+        <h1>38. Ulusal Leo Preforumu</h1>
+        <p class="lead">
+          118-U Leo Yönetim Çevresi’nin ortak emeği ve ev sahipliğinde hayat bulan özel bir organizasyon.
+        </p>
+
+        <div class="countdown" id="countdown">
+          <div class="time-box"><div class="time-val" id="cd-days">00</div><div class="time-lbl">Gün</div></div>
+          <div class="time-box"><div class="time-val" id="cd-hours">00</div><div class="time-lbl">Saat</div></div>
+          <div class="time-box"><div class="time-val" id="cd-minutes">00</div><div class="time-lbl">Dakika</div></div>
+          <div class="time-box"><div class="time-val" id="cd-seconds">00</div><div class="time-lbl">Saniye</div></div>
+        </div>
+        <p class="lumos-note" id="countdown-note">Forum Lumos Açılış Toplantısı'nda görüşmek üzere.</p>
+      </section>
+
+      <section id="about">
+        <h2 class="sec-title">Hakkımızda</h2>
+        <div class="card">
+          <p>
+            38. Ulusal Leo Preforumu, 118-U Leo Yönetim Çevresi’nin ortak emeği ve ev sahipliğinde hayat bulan özel bir organizasyondur.
+            Yönetmelik çerçevesinde yürütülen süreçte yönetim kurulu, komite liderleri, organizasyon ekibi ve staff kadrosu eşgüdüm içinde çalışır.
+          </p>
+        </div>
+      </section>
+
+      <section id="headtable">
+        <h2 class="sec-title">Headtable</h2>
+        <div class="grid-4" id="headtable-grid"></div>
+      </section>
+
+      <section id="committees">
+        <h2 class="sec-title">Çalışma komiteleri</h2>
+        <div class="grid-4" id="committees-grid"></div>
+      </section>
+    </div>
+
+    <!-- BİZ KİMİZ (LEO, LIONS, 118-U VE PREFORUM / FORUM SAYFASI) -->
+    <div id="view-leo" class="view">
+      <h2 class="sec-title">Biz kimiz</h2>
+
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <h3 style="color: var(--gold-light); font-size: 1.15rem; margin-bottom: 0.5rem;">Leo nedir?</h3>
+        <p style="margin-bottom: 0.75rem;">
+          Leo kulüpleri, Uluslararası Lions Kulüpleri Birliği (ULKB) bünyesinde faaliyet gösteren, 18–30 yaş aralığındaki
+          gençlere liderlik, yöneticilik ve topluma hizmet deneyimi kazandıran uluslararası gençlik yapılanmasıdır.
+        </p>
+        <p style="color: var(--muted);">
+          Açılımı <strong>Leadership (Liderlik)</strong>, <strong>Experience (Deneyim)</strong> ve
+          <strong>Opportunity (Olanak Yaratmak)</strong> şeklindedir. Türkiye’de 1976’da Alsancak Leo Kulübü ile başlayan
+          hareket, forum ve preforum buluşmalarıyla kulüpler arası iş birliğini ve deneyim aktarımını sürdürür.
+        </p>
+      </div>
+
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <h3 style="color: var(--gold-light); font-size: 1.15rem; margin-bottom: 0.5rem;">Lions nedir?</h3>
+        <p style="margin-bottom: 0.75rem;">
+          Lions hareketi, 7 Haziran 1917’de Melvin Jones’un çağrısıyla başlayan, topluma karşılıksız hizmet odaklı
+          uluslararası sivil toplum kuruluşudur; Birleşmiş Milletler nezdinde danışman statüsüne sahiptir.
+        </p>
+        <p style="color: var(--muted);">
+          Açılımı <strong>Liberty (Özgürlük)</strong>, <strong>Intelligence (Anlayış)</strong> ve
+          <strong>Our Nation’s Safety (Ulusumuzun Güvenliği)</strong> olarak tanımlanır. Türkiye’de hareket 1963’te
+          başlamış ve MD-118 çatısı altında örgütlenmiştir.
+        </p>
+      </div>
+
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <h3 style="color: var(--gold-light); font-size: 1.15rem; margin-bottom: 0.5rem;">118-U Leo Yönetim Çevresi nedir?</h3>
+        <p style="margin-bottom: 0.75rem;">
+          1992 yılında kurulan 118-U Leo Yönetim Çevresi, MD-118 bünyesindeki yönetim çevrelerinden biri olup Türkiye’de
+          coğrafi sınırları en geniş yönetim çevresidir.
+        </p>
+        <p style="color: var(--muted);">
+          Bölgesindeki Leo kulüplerini koordine eder, tecrübe aktarımını öne çıkarır ve 38. Ulusal Leo Preforumu’na
+          ev sahipliği yaparak yönetim kurulu, komite liderleri, organizasyon ekibi ve staff yapısıyla süreci yürütür.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3 style="color: var(--gold-light); font-size: 1.15rem; margin-bottom: 0.5rem;">Preforum ve Forumlar nedir, ne yapılır?</h3>
+        <p style="margin-bottom: 0.75rem;">
+          Forum ve Preforum organizasyonları; Leo kulüpleri arasında anlayış, dayanışma ve iş birliğini geliştirmek amacıyla
+          düzenlenen, MD-118’e bağlı tüm Leo kulüplerinin davet edildiği ulusal buluşmalardır. En az iki gün bir gece süren
+          bu hafta sonu etkinlikleri; siyasal, dinsel ve ideolojik içerik taşımaz ve gelir elde etme amacı gütmez.
+        </p>
+        <p style="color: var(--muted); margin-bottom: 0.5rem;"><strong>Bu buluşmalarda neler yapılır?</strong></p>
+        <ul class="info-list">
+          <li>Açılış ve kapanış toplantıları, çalışma oturumları ve tartışma grupları düzenlenir.</li>
+          <li>Forumlarda ulusal düzeyde alınacak kararlar ve önergeler görüşülerek oylanır, ulusal seçimler gerçekleştirilir.</li>
+          <li>Preforumlarda ise fikir ve deneyim alışverişi, kulüpler arası kaynaşma ve gelecek dönem organizasyonlarına zemin hazırlayan görüşmeler öne çıkar.</li>
+          <li>LEO Yönetim Çevresi Başkanları ve Çoğul Yönetim Çevresi Başkanı toplantıları gibi tüzüksel oturumlar ile kokteyl, gala yemeği, atölyeler (workshoplar) ve sosyal programlar yer alır.</li>
+        </ul>
+        <div class="btn-row">
+          <button class="btn" onclick="switchView('home')">Ana Sayfaya dön</button>
+          <button class="btn" onclick="switchView('sponsors')">Sponsorluk sayfası</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPONSORLUK SAYFASI -->
+    <div id="view-sponsors" class="view">
+      <h2 class="sec-title">Sponsorluk ve iş birlikleri</h2>
+
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <h3 style="color: var(--gold-light); font-size: 1.18rem; margin-bottom: 0.55rem;">Neden bize sponsor olmalısınız?</h3>
+        <p style="margin-bottom: 0.75rem;">
+          1957’den bu yana topluma hizmet üreten Leo hareketinin ulusal buluşması olan 38. Ulusal Leo Preforumu;
+          18–30 yaş aralığındaki liderlik vizyonu yüksek, karar verici ve sosyal sorumluluk bilinci güçlü gençlerle
+          markanızı doğrudan buluşturur.
+        </p>
+        <p style="color: var(--muted);">
+          118-U Leo Yönetim Çevresi ev sahipliğinde yürütülen bu organizasyonda yer almak; yalnızca tek seferlik bir
+          görünürlük değil, uluslararası Lions ve Leo ekosistemi içinde kalıcı marka itibarı ve güven inşa eder.
+        </p>
+      </div>
+
+      <div class="sponsor-grid">
+        <div class="card">
+          <h3 style="color: var(--gold-light); font-size: 1.12rem; margin-bottom: 0.55rem;">Size ne katabiliriz?</h3>
+          <ul class="info-list">
+            <li><strong>Açılış ve Kapanış Toplantıları:</strong> Salon yönlendirmeleri, gündem yerleştirmeleri, imza/giriş alanı tanıtımı, stant/broşür imkânı ve teşekkür plaketi.</li>
+            <li><strong>Gala ve Akşam Programları:</strong> Etkinlik/parti isimlendirmesi, fotoğraf alanı logosu, sahne/ses dekoru görünürlüğü ve kokteyl alanında doğrudan marka deneyimi.</li>
+            <li><strong>Dijital ve Basılı Görünürlük:</strong> Resmi sosyal medya hesaplarında konumlandırma ve bağlantı paylaşımı; katılımcı kitlerinde sertifika ve ürün sunumu.</li>
+            <li><strong>Kurumsal İtibar:</strong> Siyasal, dinsel ve ideolojik sınırları net, tüzüksel ve prestijli bir ulusal platformda değer ortaklığı.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 style="color: var(--gold-light); font-size: 1.12rem; margin-bottom: 0.55rem;">Sizden ne bekliyoruz?</h3>
+          <ul class="info-list">
+            <li><strong>Ana ve Yan Sponsorluk Desteği:</strong> Toplantı, gala ve gece programlarının prodüksiyon, sahne ve ağırlama kalitesini güçlendirecek bütçe katkısı.</li>
+            <li><strong>Ayni Sponsorluklar:</strong> Katılımcı kitleri için ürün desteği, kırtasiye/matbaa, branda-bayrak-patch basımı, staff tekstili ve ara ikram/içecek katkıları.</li>
+            <li><strong>Deneyim ve İçerik Katkısı:</strong> Atölye (workshop), bilgilendirme veya sektör perspektifi sunabilecek konuşmacı/uzman desteği.</li>
+            <li><strong>Şeffaf Süreç:</strong> Operasyonel görüşmelerin İletişim ve Sponsorluk Komitesi ile, sözleşme sonrası mali takip ve tahsilatın Sayman hattında yürütülmesi.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <h3 style="color: var(--gold-light); font-size: 1.12rem; margin-bottom: 0.5rem;">Esnek iş birliği modeli</h3>
+        <p style="color: var(--muted);">
+          Kurumunuz tek bir kalemde destek verebileceği gibi birden fazla alanı birleştirebilir veya markanıza özel
+          sponsorluk teklifleri sunabilir. Tüm başvurular ve dosya talepleri için resmi kanalımız
+          <strong>iletisim@leopreforum.com</strong> adresidir.
+        </p>
+        <div class="btn-row">
+          <a class="btn" href="mailto:iletisim@leopreforum.com?subject=38.%20ULPF%20Sponsorluk%20Dosyas%C4%B1%20ve%20G%C3%B6r%C3%BC%C5%9Fme">Sponsorluk için iletişime geç</a>
+          <button class="btn" onclick="switchView('contact')">Yönetim Kurulu İletişim</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="color: var(--gold-light); font-size: 1.1rem; margin-bottom: 0.5rem;">Geçmiş yıllarda forum ve preforumlara destek veren markalar</h3>
+        <div class="brands-list">
+          <span class="brand-chip">Kütahya Porselen</span>
+          <span class="brand-chip">Opel Astra</span>
+          <span class="brand-chip">Eti</span>
+          <span class="brand-chip">Nivea</span>
+          <span class="brand-chip">Dove</span>
+          <span class="brand-chip">Coca-Cola</span>
+          <span class="brand-chip">Kurukahveci Mehmet Efendi</span>
+          <span class="brand-chip">Vodafone</span>
+          <span class="brand-chip">BMW Mini</span>
+          <span class="brand-chip">Nescafe</span>
+          <span class="brand-chip">Biletix</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BİZE ULAŞ SAYFASI -->
+    <div id="view-contact" class="view">
+      <h2 class="sec-title">Bize ulaş</h2>
+      <div class="card" style="margin-bottom: 1.25rem;">
+        <p>Resmi e-posta adresi: <strong>iletisim@leopreforum.com</strong></p>
+        <div class="btn-row">
+          <a class="btn" href="mailto:iletisim@leopreforum.com">E-posta gönder</a>
+        </div>
+      </div>
+      <div class="grid-4" id="contact-grid"></div>
+    </div>
+  </main>
+
+  <footer>
+    38. Ulusal Leo Preforumu · <a href="mailto:iletisim@leopreforum.com" style="color: var(--gold-light);">iletisim@leopreforum.com</a>
+  </footer>
+
+  <div class="modal-backdrop" id="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const HEADTABLE = [
+      {
+        id: "deniz",
+        name: "Deniz Umut AYPEK",
+        role: "Preforum Başkanı",
+        club: "Ankara Çukurca Leo Kulübü",
+        phone: "05528347130",
+        phoneDisplay: "0 552 834 71 30",
+        photo: "deniz.jpeg",
+        bio: "Ankara Çukurca Leo Kulübü’nün geçen dönem başkanıdır. 38. Ulusal Leo Preforumu’nun stratejik yönetiminden ve genel koordinasyonundan sorumludur."
+      },
+      {
+        id: "kaan",
+        name: "Hasan Kaan AKTÜRK",
+        role: "Preforum Başkan Yardımcısı",
+        club: "Ankara Çukurca Leo Kulübü",
+        phone: "05532313348",
+        phoneDisplay: "0 553 231 33 48",
+        photo: "kaan.jpeg",
+        bio: "Ankara Çukurca Leo Kulübü başkanıdır. Komite liderlerinin yürütüm takibini ve çalışma komiteleri arası eşgüdümü sağlar."
+      },
+      {
+        id: "nehir",
+        name: "Nehir İZLAL",
+        role: "Preforum Sekreteri",
+        club: "Ankara Kuğulu Leo Kulübü",
+        phone: "05355704545",
+        phoneDisplay: "0 535 570 45 45",
+        photo: "nehir.jpeg",
+        bio: "Ankara Kuğulu Leo Kulübü’nün geçen dönem başkanıdır. Resmi yazışmalar, kayıt düzeni ve sekreterya koordinasyonunu yürütür."
+      },
+      {
+        id: "lara",
+        name: "Lara İda İSLAMOĞLU",
+        role: "Preforum Saymanı",
+        club: "Ankara Çınar Leo Kulübü",
+        phone: "05301735456",
+        phoneDisplay: "0 530 173 54 56",
+        photo: "lara.jpeg",
+        bio: "Ankara Çınar Leo Kulübü başkanıdır. Bütçe çerçevesi, mali takip ve sponsorluk sonrası finansal süreçlerden sorumludur."
+      }
+    ];
+
+    const COMMITTEES = [
+      {
+        title: "LID (Leo Information Desk) Komitesi",
+        summary: "Koordinasyon, karşılama ve bilgi merkezi.",
+        detail: "Katılımcı kitleri ve yaka kartlarının hazırlanması, karşılama süreçleri ve etkinlik süresince 24 saat nöbet düzeninden sorumludur."
+      },
+      {
+        title: "Gala ve Toplantılar Komitesi",
+        summary: "Resmî oturumlar ve gala düzeni.",
+        detail: "Toplantı, oturum ve gala gecesinin masa düzeni ile protokol akışını planlar ve uygular."
+      },
+      {
+        title: "Teknik Komitesi",
+        summary: "Dijital giriş, ses, görüntü ve ışık.",
+        detail: "QR kod giriş/takip sistemi ile mikrofon, ses, projeksiyon ve ışık altyapısının kesintisiz çalışmasını sağlar."
+      },
+      {
+        title: "Sosyal Medya Komitesi",
+        summary: "Görsel iletişim ve kampanya yönetimi.",
+        detail: "Preforum’un görsel iletişimini, tanıtım filmlerini ve reklam/iletişim kampanyalarını gizlilik esasıyla yürütür."
+      },
+      {
+        title: "İletişim ve Sponsorluk Komitesi",
+        summary: "Dış iletişim, iş birlikleri ve protokol.",
+        detail: "Marka iş birlikleri ve sponsorluk görüşmelerinin tüm operasyonel süreçlerini yürütür; etkinlik boyunca protokol ağırlama görevini üstlenir."
+      },
+      {
+        title: "Ulaşım Komitesi",
+        summary: "Transfer ve lojistik planlama.",
+        detail: "Katılımcıların etkinlik alanına geliş ve gidiş transferlerini planlar, lojistik akışı yönetir."
+      },
+      {
+        title: "Animasyon Komitesi",
+        summary: "Sosyal, eğlence ve atölye kurgusu.",
+        detail: "Atölye çalışmaları (workshoplar), temalı akşam programları ve sosyal eğlence etkinliklerini tasarlar."
+      },
+      {
+        title: "Sekreterya Komitesi",
+        summary: "Kayıt, tutanak ve idari akış.",
+        detail: "Toplantı kayıtları, kontenjan/atama koordinasyonu ve idari dokümantasyon süreçlerini yürütür."
+      }
+    ];
+
+    function switchView(viewName) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${viewName}`).classList.add("active");
+      document.querySelectorAll("nav button").forEach(b => {
+        b.classList.toggle("active", b.dataset.view === viewName);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openModal(html) {
+      document.getElementById("modal-content").innerHTML = html;
+      document.getElementById("modal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modal").classList.remove("open");
+    }
+
+    function openMemberModal(id) {
+      const m = HEADTABLE.find(x => x.id === id);
+      if (!m) return;
+      openModal(`
+        <h3 style="color: var(--gold-light); font-size: 1.3rem;">${m.name}</h3>
+        <p style="color: var(--text); margin-top: 0.25rem;">${m.role} · ${m.club}</p>
+        <p style="color: var(--muted); margin-top: 0.9rem;">${m.bio}</p>
+        <div class="btn-row">
+          <a class="btn" href="tel:${m.phone}">Telefon ile ara (${m.phoneDisplay})</a>
+          <a class="btn" href="mailto:iletisim@leopreforum.com">E-posta</a>
+        </div>
+      `);
+    }
+
+    function openCommitteeModal(index) {
+      const c = COMMITTEES[index];
+      if (!c) return;
+      openModal(`
+        <h3 style="color: var(--gold-light); font-size: 1.25rem;">${c.title}</h3>
+        <p style="color: var(--text); margin-top: 0.75rem;">${c.detail}</p>
+      `);
+    }
+
+    function renderLists() {
+      const htGrid = document.getElementById("headtable-grid");
+      const ctGrid = document.getElementById("contact-grid");
+      HEADTABLE.forEach(m => {
+        htGrid.innerHTML += `
+          <div class="member-card" onclick="openMemberModal('${m.id}')">
+            <div class="portrait-frame">
+              <img src="${m.photo}" alt="${m.name}" onerror="this.parentElement.style.display='none'" />
+            </div>
+            <div class="member-body">
+              <div class="member-name">${m.name}</div>
+              <div class="member-role">${m.role}</div>
+              <div class="member-club">${m.club}</div>
+            </div>
+          </div>
+        `;
+        ctGrid.innerHTML += `
+          <div class="card">
+            <div class="member-name">${m.name}</div>
+            <div class="member-role">${m.role}</div>
+            <div class="member-club">${m.club}</div>
+            <div class="btn-row">
+              <a class="btn" href="tel:${m.phone}">${m.phoneDisplay}</a>
+            </div>
+          </div>
+        `;
+      });
+
+      const comGrid = document.getElementById("committees-grid");
+      COMMITTEES.forEach((c, i) => {
+        comGrid.innerHTML += `
+          <div class="committee-card" onclick="openCommitteeModal(${i})">
+            <h3>${c.title}</h3>
+            <p>${c.summary}</p>
+          </div>
+        `;
+      });
+    }
+
+    function updateCountdown() {
+      const target = new Date("2027-04-24T13:00:00+03:00").getTime();
+      const diff = target - Date.now();
+      if (diff <= 0) {
+        document.getElementById("countdown-note").textContent = "Forum Lumos Açılış Toplantısı başladı.";
+        return;
+      }
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      document.getElementById("cd-days").textContent = String(d).padStart(2, "0");
+      document.getElementById("cd-hours").textContent = String(h).padStart(2, "0");
+      document.getElementById("cd-minutes").textContent = String(m).padStart(2, "0");
+      document.getElementById("cd-seconds").textContent = String(s).padStart(2, "0");
+    }
+
+    function initUnderwaterCanvas() {
+      const canvas = document.getElementById("underwater-canvas");
+      const ctx = canvas.getContext("2d");
+      let w, h, t = 0, scrollDepth = 0;
+
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resize();
+      window.addEventListener("resize", resize);
+      window.addEventListener("scroll", () => {
+        const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+        scrollDepth = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
+      }, { passive: true });
+
+      const bokehBubbles = Array.from({ length: 20 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 2 + Math.random() * 5.2,
+        speed: 0.1 + Math.random() * 0.22,
+        drift: (Math.random() - 0.5) * 0.28,
+        alpha: 0.03 + Math.random() * 0.08
+      }));
+
+      const marineSnow = Array.from({ length: 72 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 0.6 + Math.random() * 1.4,
+        speed: 0.16 + Math.random() * 0.42,
+        drift: (Math.random() - 0.5) * 0.2,
+        alpha: 0.08 + Math.random() * 0.2
+      }));
+
+      const rays = Array.from({ length: 8 }, (_, idx) => ({
+        baseX: (idx + 0.5) / 8,
+        topWidth: 12 + (idx % 3) * 10,
+        bottomSpread: 90 + (idx % 4) * 44,
+        phase: idx * 0.9,
+        strength: 0.02 + (idx % 3) * 0.014
+      }));
+
+      function draw() {
+        t += 0.0065;
+        const depthFade = 1 - scrollDepth * 0.72;
+
+        const depthGrad = ctx.createLinearGradient(0, 0, 0, h);
+        depthGrad.addColorStop(0, "#072030");
+        depthGrad.addColorStop(0.16, "#03101b");
+        depthGrad.addColorStop(0.52, "#010710");
+        depthGrad.addColorStop(1, "#000206");
+        ctx.fillStyle = depthGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const sourceX = w * 0.5 + Math.sin(t * 0.45) * (w * 0.04);
+        const openingGlow = ctx.createRadialGradient(sourceX, 0, 6, sourceX, 18, Math.max(w, h) * 0.46);
+        openingGlow.addColorStop(0, `rgba(243, 229, 171, ${0.14 * depthFade})`);
+        openingGlow.addColorStop(0.18, `rgba(128, 198, 232, ${0.09 * depthFade})`);
+        openingGlow.addColorStop(0.55, `rgba(6, 28, 42, ${0.04 * depthFade})`);
+        openingGlow.addColorStop(1, "rgba(0, 2, 6, 0)");
+        ctx.fillStyle = openingGlow;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.save();
+        for (let r = 0; r < 3; r++) {
+          const progress = ((t * 0.11 + r * 0.33) % 1);
+          const radius = 28 + progress * Math.min(w, h) * 0.34;
+          const alpha = (1 - progress) * 0.055 * depthFade;
+          ctx.strokeStyle = `rgba(182, 226, 248, ${alpha})`;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(sourceX, -10, radius, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        for (const ray of rays) {
+          const sway = Math.sin(t * 0.7 + ray.phase) * 30;
+          const pulse = 0.72 + 0.28 * Math.sin(t * 1.2 + ray.phase * 1.3);
+          const topX = sourceX + (ray.baseX - 0.5) * w * 0.32 + sway * 0.3;
+          const botX = topX + (ray.baseX - 0.5) * w * 0.42 + sway;
+          const rayLength = h * (0.48 + 0.12 * Math.cos(t * 0.5 + ray.phase)) * Math.max(depthFade, 0.28);
+
+          const rayGrad = ctx.createLinearGradient(topX, 0, botX, rayLength);
+          rayGrad.addColorStop(0, `rgba(243, 229, 171, ${ray.strength * pulse * depthFade * 1.25})`);
+          rayGrad.addColorStop(0.3, `rgba(116, 184, 222, ${ray.strength * pulse * depthFade})`);
+          rayGrad.addColorStop(1, "rgba(0, 2, 6, 0)");
+
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(topX - ray.topWidth * 0.5, 0);
+          ctx.lineTo(topX + ray.topWidth * 0.5, 0);
+          ctx.lineTo(botX + ray.bottomSpread * 0.5, rayLength);
+          ctx.lineTo(botX - ray.bottomSpread * 0.5, rayLength);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const parallaxOffset = scrollDepth * 42;
+        for (const p of marineSnow) {
+          p.y -= p.speed;
+          p.x += Math.sin(t * 1.1 + p.y * 0.008) * p.drift;
+          if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
+          const drawY = ((p.y - parallaxOffset) % h + h) % h;
+          ctx.fillStyle = `rgba(195, 226, 244, ${p.alpha * (0.45 + 0.55 * depthFade)})`;
+          ctx.beginPath();
+          ctx.arc(p.x, drawY, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const b of bokehBubbles) {
+          b.y -= b.speed;
+          b.x += Math.cos(t * 0.8 + b.y * 0.006) * b.drift;
+          if (b.y < -24) { b.y = h + 24; b.x = Math.random() * w; }
+          const drawY = ((b.y - parallaxOffset * 1.4) % h + h) % h;
+          const bGrad = ctx.createRadialGradient(b.x - b.r * 0.3, drawY - b.r * 0.3, 0.4, b.x, drawY, b.r);
+          bGrad.addColorStop(0, `rgba(243, 229, 171, ${b.alpha * (0.4 + 0.6 * depthFade)})`);
+          bGrad.addColorStop(0.65, `rgba(92, 162, 202, ${b.alpha * 0.45})`);
+          bGrad.addColorStop(1, "rgba(0, 2, 6, 0)");
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.arc(b.x, drawY, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    renderLists();
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+    initUnderwaterCanvas();
+  </script>
+</body>
+</html>
